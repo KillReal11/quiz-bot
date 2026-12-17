@@ -1,6 +1,7 @@
 import logging
 import random
 import re
+from pathlib import Path
 
 import redis
 import vk_api
@@ -16,7 +17,7 @@ logging.basicConfig(
 logger = logging.getLogger("vk_bot")
 
 
-def load_questions(path) -> dict:
+def parse_questions_file(path) -> dict:
     with open(path, "r", encoding="KOI8-R") as file:
         questions_text_blocks = [part.strip() for part in file.read().split("\n\n")]
 
@@ -28,6 +29,13 @@ def load_questions(path) -> dict:
                 question_text = question.split(":\n", 1)[1].replace("\n", " ")
                 answer_text = answer.split(":\n", 1)[1].replace("\n", " ")
                 questions[question_text] = answer_text
+    return questions
+
+
+def load_questions(folder) -> dict:
+    questions = {}
+    for path in sorted(Path(folder).glob("*.txt")):
+        questions.update(parse_questions_file(path))
     return questions
 
 
@@ -108,7 +116,7 @@ def main():
     env.read_env()
 
     db = redis.Redis.from_url(env.str("REDIS_URL"), decode_responses=True)
-    questions = load_questions("quiz-questions/1vs1200.txt")
+    questions = load_questions("quiz-questions")
 
     vk_session = vk_api.VkApi(token=env.str("VK_TOKEN"))
     vk = vk_session.get_api()

@@ -2,6 +2,7 @@ import logging
 import random
 import re
 from functools import partial
+from pathlib import Path
 
 import redis
 from environs import Env
@@ -24,18 +25,25 @@ logger = logging.getLogger("tg_bot")
 NEW_QUESTION, SOLUTION_ATTEMPT = range(2)
 
 
-def load_questions(path) -> dict:
+def parse_questions_file(path) -> dict:
     with open(path, "r", encoding="KOI8-R") as file:
         questions_text_blocks = [part.strip() for part in file.read().split("\n\n")]
 
     questions = {}
     for number, question in enumerate(questions_text_blocks):
-        if question.startswith("Вопрос"):
+        if question.startswith("Вопрос") and number + 1 < len(questions_text_blocks):
             answer = questions_text_blocks[number + 1]
             if answer.startswith("Ответ"):
                 question_text = question.split(":\n", 1)[1].replace("\n", " ")
                 answer_text = answer.split(":\n", 1)[1].replace("\n", " ")
                 questions[question_text] = answer_text
+    return questions
+
+
+def load_questions(folder) -> dict:
+    questions = {}
+    for path in sorted(Path(folder).glob("*.txt")):
+        questions.update(parse_questions_file(path))
     return questions
 
 
@@ -113,7 +121,7 @@ def main():
     env.read_env()
 
     db = redis.Redis.from_url(env.str("REDIS_URL"), decode_responses=True)
-    questions = load_questions("quiz-questions/1vs1200.txt")
+    questions = load_questions("quiz-questions")
 
     tg_token = env.str("TG_TOKEN")
     proxy_url = env.str("PROXY_HTTP", default=None)
