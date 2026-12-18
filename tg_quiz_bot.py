@@ -13,8 +13,7 @@ from telegram.ext import (
 
 from quiz_utils import load_questions
 from tg_handlers import (
-    NEW_QUESTION,
-    SOLUTION_ATTEMPT,
+    State,
     cancel,
     error,
     handle_new_question_request,
@@ -50,12 +49,12 @@ def main():
     conv_handler = ConversationHandler(
         entry_points=[CommandHandler("start", start)],
         states={
-            NEW_QUESTION: [
+            State.NEW_QUESTION: [
                 MessageHandler(
                     Filters.regex("^Новый вопрос$"),
                     partial(handle_new_question_request, db=db, questions=questions)),
             ],
-            SOLUTION_ATTEMPT: [
+            State.SOLUTION_ATTEMPT: [
                 MessageHandler(
                     Filters.regex("^Новый вопрос$"),
                     partial(handle_new_question_request, db=db, questions=questions)),
